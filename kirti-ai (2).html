@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <title>कीर्ति AI - हिंदी चैट और वॉइस असिस्टेंट</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Theme Variables */
+    :root {
+      --bg: #212121;
+      --sidebar: #171717;
+      --card: #2f2f2f;
+      --accent: #10a37f;
+      --accent-hover: #0e8e6e;
+      --text: #ececec;
+      --muted: #9b9b9b;
+      --border: #333333;
+      --danger: #e63946;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Sidebar Styles */
+    #sidebar {
+      width: 300px;
+      background: var(--sidebar);
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      transition: transform 0.3s ease;
+      z-index: 100;
+      flex-shrink: 0;
+    }
+
+    #sidebar.collapsed {
+      display: none;
+    }
+
+    .side-top {
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2a2a2a;
+      gap: 8px;
+    }
+
+    .new-chat-btn {
+      flex: 1;
+      background: #2a2a2a;
+      color: white;
+      border: 1px solid #3d3d3d;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s;
+    }
+
+    .new-chat-btn:hover {
+      background: #363636;
+    }
+
+    .side-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .side-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .side-scroll::-webkit-scrollbar-thumb {
+      background: #3a3a3a;
+      border-radius: 4px;
+    }
+
+    .setting-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #222222;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .setting-group label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .setting-group input,
+    .setting-group select,
+    .setting-group textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #444;
+      background: #171717;
+      color: white;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .setting-group input:focus,
+    .setting-group select:focus,
+    .setting-group textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .setting-group textarea {
+      resize: vertical;
+      line-height: 1.4;
+    }
+
+    .save-btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-bottom: 10px;
+    }
+
+    .save-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    /* Main Content Area */
+    #main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      position: relative;
+      min-width: 0;
+    }
+
+    header {
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2f2f2f;
+      background: var(--bg);
+      z-index: 10;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .icon-btn:hover {
+      background: #2f2f2f;
+    }
+
+    .status-dot {
+      font-size: 11px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .call-btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .call-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .call-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Chat Area */
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    #chat::-webkit-scrollbar {
+      width: 6px;
+    }
+    #chat::-webkit-scrollbar-thumb {
+      background: #3a3a3a;
+      border-radius: 4px;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 85%;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-row.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg-row.ai {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 15px;
+      line-height: 1.55;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+
+    .user .bubble {
+      background: var(--card);
+      border-bottom-right-radius: 4px;
+      color: #ffffff;
+    }
+
+    .ai .bubble {
+      background: transparent;
+      border: 1px solid #383838;
+      border-bottom-left-radius: 4px;
+      color: var(--text);
+    }
+
+    .error-bubble {
+      background: rgba(230, 57, 70, 0.15) !important;
+      border: 1px solid rgba(230, 57, 70, 0.4) !important;
+      color: #ff8fa3 !important;
+    }
+
+    .msg-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+      padding-left: 6px;
+    }
+
+    .mini-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .mini-btn:hover {
+      color: white;
+      background: #2f2f2f;
+    }
+
+    /* Input Bar */
+    .input-wrapper {
+      padding: 12px 16px 20px;
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .input-box {
+      background: var(--card);
+      border-radius: 26px;
+      padding: 6px 10px 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid #424242;
+      transition: border-color 0.2s;
+    }
+
+    .input-box:focus-within {
+      border-color: var(--accent);
+    }
+
+    .input-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: white;
+      font-size: 15px;
+      outline: none;
+      padding: 8px 4px;
+      min-width: 0;
+    }
+
+    .send-btn {
+      background: white;
+      color: black;
+      border: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      background: #e0e0e0;
+    }
+
+    .send-btn:disabled {
+      background: #555;
+      color: #888;
+      cursor: not-allowed;
+    }
+
+    .mic-active {
+      color: var(--danger) !important;
+      background: rgba(230, 57, 70, 0.15) !important;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--accent);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      z-index: 300;
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+      transition: opacity 0.3s, transform 0.3s;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Live Voice Call Overlay */
+    #callOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #142b26 0%, #0f0f0f 100%);
+      z-index: 200;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 60px 20px;
+    }
+
+    .avatar-ring {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #10a37f, #1a7f64);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 64px;
+      box-shadow: 0 0 40px rgba(16, 163, 127, 0.45);
+      transition: transform 0.3s ease;
+    }
+
+    .avatar-ring.pulsing {
+      animation: pulse 1.8s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 25px rgba(16, 163, 127, 0.35); }
+      50% { transform: scale(1.06); box-shadow: 0 0 55px rgba(16, 163, 127, 0.75); }
+      100% { transform: scale(0.95); box-shadow: 0 0 25px rgba(16, 163, 127, 0.35); }
+    }
+
+    .call-status {
+      font-size: 20px;
+      color: #a7f3d0;
+      margin-top: 24px;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    .call-transcript {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 10px;
+      max-width: 400px;
+      text-align: center;
+      min-height: 22px;
+    }
+
+    .end-call-btn {
+      background: var(--danger);
+      color: white;
+      border: none;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      font-size: 28px;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(230, 57, 70, 0.5);
+      transition: transform 0.15s, background 0.2s;
+    }
+
+    .end-call-btn:hover {
+      background: #c1121f;
+      transform: scale(1.05);
+    }
+
+    /* Mobile Backdrop */
+    #sidebarBackdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 90;
+    }
+
+    @media (max-width: 768px) {
+      #sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+        display: flex !important;
+      }
+      #sidebar.open {
+        transform: translateX(0);
+      }
+      #sidebarBackdrop.open {
+        display: block;
+      }
+    }
+    .input-box textarea { flex:1; min-width:0; background:transparent; border:0; outline:0; color:var(--text); font-size:16px; line-height:1.4; resize:none; max-height:140px; padding:8px 4px; }
+    .tools { display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; }
+    .chip { flex-shrink:0; background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:16px; padding:6px 12px; cursor:pointer; font-size:13px; }
+    .klink { color:var(--accent); font-size:13px; padding:4px 0; }
+    .bubble { font-size:var(--fs,15px); }
+    body.light { --bg:#fff; --sidebar:#f3f4f6; --card:#eceef1; --text:#161616; --muted:#555; --border:#d4d4d8; }
+    body.light header { border-color:var(--border); }
+    body.light .setting-group { background:#fff; }
+    body.light .setting-group input, body.light .setting-group select, body.light .setting-group textarea { background:#fff; color:#161616; }
+    body.light .user .bubble { color:#161616; }
+    body.light .new-chat-btn { background:#fff; color:#161616; }
+    /* साफ़ ChatGPT जैसा रूप */
+    header { border-bottom:0; }
+    #chat { max-width:760px; gap:22px; }
+    .ai { max-width:100%; }
+    .ai .bubble { border:0; padding:0 4px; font-size:var(--fs,16px); line-height:1.7; }
+    .user .bubble { border-radius:22px; }
+    .input-box { border-radius:28px; box-shadow:0 2px 12px rgba(0,0,0,.18); }
+    pre { background:#111; color:#eee; padding:12px; border-radius:10px; overflow-x:auto; font-size:13px; }
+    pre code { font-family:monospace; }
+    details { display:block; } summary { cursor:pointer; padding:8px 0; } details > * + * { margin-top:10px; }
+    .hist { display:flex; border-radius:8px; flex-shrink:0; }
+    .hist.on, .hist:hover { background:var(--card); }
+    .hist button { background:0; border:0; color:var(--text); padding:10px; cursor:pointer; }
+    .hist button:first-child { flex:1; text-align:left; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0; }
+    .find { width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text); font-size:16px; flex-shrink:0; }
+    .hist[hidden] { display:none; }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Notification -->
+  <div id="toast">सेटिंग्स सेव हो गईं!</div>
+
+  <!-- Mobile Backdrop -->
+  <div id="sidebarBackdrop" onclick="toggleSidebar()"></div>
+
+  <!-- Left Collapsible Sidebar -->
+  <aside id="sidebar">
+    <div class="side-top">
+      <button class="new-chat-btn" onclick="clearChat()">
+        <span>➕</span> नई चैट शुरू करें
+      </button>
+      <button class="icon-btn" onclick="toggleSidebar()" title="साइडबार बंद करें">✕</button>
+    </div>
+
+    <div class="side-scroll">
+      <div class="setting-group">
+        <label for="persona">कीर्ति का अंदाज़</label>
+        <select id="persona"><option value="auto">अपने आप मूड बदले</option><option value="dost">दोस्त</option><option value="gf" selected>शरारती गर्लफ्रेंड</option><option value="romantic">रोमांटिक</option><option value="gussa">नटखट गुस्सा</option><option value="calm">शांत और समझदार</option><option value="prof">प्रोफ़ेसर</option></select>
+        <label for="callName">आपको क्या बुलाए</label>
+        <select id="callName"><option>तरुण</option><option>तरुण बाबू</option><option selected>बाबू</option><option>जान</option><option>सोना</option><option>बेबी</option><option value="mix">कभी कुछ, कभी कुछ</option></select>
+        <label for="len">जवाब की लंबाई</label>
+        <select id="len"><option value="short">1-2 लाइन</option><option value="long">विस्तार से</option></select>
+        <label for="about">कीर्ति आपके बारे में याद रखे</label>
+        <textarea id="about" rows="3" placeholder="जैसे: मुझे चाय और क्रिकेट पसंद है"></textarea>
+        <label for="bvoice">फ़्री आवाज़ (फ़ोन/ब्राउज़र की)</label>
+        <select id="bvoice"><option value="">अपने आप (भारतीय महिला)</option></select>
+        <button type="button" class="chip" onclick="speakText('हाय बाबू, मैं कीर्ति। आज तुम्हारी बहुत याद आई।')">▶ आवाज़ सुनकर देखें</button>
+        <label for="rate">बोलने की स्पीड</label>
+        <select id="rate"><option value="0.85">धीमी</option><option value="1" selected>सामान्य</option><option value="1.2">तेज़</option><option value="1.45">बहुत तेज़</option></select>
+        <label for="size">अक्षर का आकार</label>
+        <select id="size"><option value="15px">सामान्य</option><option value="18px">बड़ा</option><option value="21px">बहुत बड़ा</option></select>
+        <label><input type="checkbox" id="light" style="width:auto"> सफ़ेद (लाइट) थीम</label>
+        <label><input type="checkbox" id="turbo" style="width:auto" checked> ⚡ टर्बो (धीमा हो तो दूसरा AI भी साथ लगाओ)</label>
+        <label><input type="checkbox" id="autoSpeak" style="width:auto"> जवाब अपने आप सुनाए</label>
+        <small style="color:var(--muted)">API Keys और Voice ID नीचे डालकर सेव करें।</small>
+      </div>
+      <!-- Model & Voice Engine Selection -->
+      <div class="setting-group">
+        <label for="chatProvider">AI मॉडल (Chat Provider)</label>
+        <select id="chatProvider">
+          <option value="gemini">Google Gemini (gemini-3.5-flash-lite)</option>
+          <option value="sarvam">Sarvam-105B (Hindi Specialized)</option>
+          <option value="groq">Groq (openai/gpt-oss-120b)</option>
+        </select>
+
+        <label for="voiceProvider" style="margin-top:4px;">वॉइस इंजन (Voice Engine)</label>
+        <select id="voiceProvider">
+          <option value="browser">Browser Free Hindi Voice</option>
+          <option value="elevenlabs">ElevenLabs TTS</option>
+          <option value="sarvam">Sarvam Bulbul TTS</option>
+        </select>
+      </div>
+
+      <!-- Sarvam Settings -->
+      <div class="setting-group">
+        <label for="sarvamKey">Sarvam AI API Key</label>
+        <input type="password" id="sarvamKey" placeholder="Sarvam Subscription Key..." />
+        <a class="klink" href="https://dashboard.sarvam.ai/" target="_blank" rel="noopener">Sarvam की key यहाँ से लें ↗</a>
+        
+        <label for="sarvamSpeaker">Sarvam Speaker</label>
+        <select id="sarvamSpeaker">
+          <option value="kavya">Kavya (काव्या)</option>
+          <option value="ritu">Ritu (रितु)</option>
+          <option value="priya">Priya (प्रिया)</option>
+          <option value="simran">Simran (सिमरन)</option>
+          <option value="ishita">Ishita (इशिता)</option>
+          <option value="tanya">Tanya (तान्या)</option>
+        </select>
+      </div>
+
+      <!-- Gemini Settings -->
+      <div class="setting-group">
+        <label for="geminiKey">Google Gemini API Key</label>
+        <input type="password" id="geminiKey" placeholder="AIzaSy..." />
+        <a class="klink" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Gemini की key यहाँ से लें ↗</a>
+      </div>
+
+      <!-- Groq Settings -->
+      <div class="setting-group">
+        <label for="groqKey">Groq API Key</label>
+        <input type="password" id="groqKey" placeholder="gsk_..." />
+        <a class="klink" href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq की key यहाँ से लें ↗</a>
+      </div>
+
+      <!-- ElevenLabs Settings -->
+      <div class="setting-group">
+        <label for="elevenKey">ElevenLabs API Key</label>
+        <input type="password" id="elevenKey" placeholder="sk_..." />
+        <a class="klink" href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener">ElevenLabs की key यहाँ से लें ↗</a>
+        
+        <label for="elevenVoiceId">ElevenLabs Voice ID</label>
+        <input type="text" id="elevenVoiceId" value="21m00Tcm4TlvDq8ikWAM" placeholder="ElevenLabs Voice ID" />
+        <a class="klink" href="https://elevenlabs.io/app/voice-library" target="_blank" rel="noopener">Voice ID यहाँ से चुनें ↗</a>
+      </div>
+
+      <!-- System Prompt -->
+      <div class="setting-group">
+        <label for="sysPrompt">सिस्टम प्रॉम्प्ट (AI का स्वभाव)</label>
+        <textarea id="sysPrompt" rows="4">आप एक मददगार, विनम्र और स्मार्ट AI असिस्टेंट हैं। हमेशा साफ़ और सरल हिंदी में जवाब दें।</textarea>
+      </div>
+
+      <button type="button" class="chip" onclick="downloadWithKeys()">📥 Keys के साथ ऐप डाउनलोड करें</button>
+      <button class="save-btn" onclick="saveSettings()">💾 सभी सेटिंग्स सेव करें</button>
+    </div>
+  </aside>
+
+  <!-- Main Chat Screen -->
+  <main id="main">
+    <header>
+      <div class="header-left">
+        <button class="icon-btn" onclick="toggleSidebar()" title="मेनू">☰</button>
+        <div>
+          <strong style="font-size:16px;">कीर्ति AI</strong>
+          <div class="status-dot">● ऑनलाइन असिस्टेंट</div>
+        </div>
+      </div>
+      <button class="call-btn" onclick="startCall()">📞 वॉइस कॉल</button>
+    </header>
+
+    <div id="chat">
+      <div class="msg-row ai">
+        <div class="bubble">नमस्ते! मैं कीर्ति AI हूँ, आपकी AI दोस्त। बताओ, आज का दिन कैसा रहा?</div>
+        <div class="msg-actions">
+          <button class="mini-btn" onclick="speakText('नमस्ते! मैं कीर्ति AI हूँ, आपकी AI दोस्त। बताओ, आज का दिन कैसा रहा?')">🔊 सुनें</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-wrapper">
+      <div class="tools">
+        <button class="chip" data-q="गुड मॉर्निंग जान 🌞">सुप्रभात</button>
+        <button class="chip" data-q="आज मेरा दिन थका देने वाला था">दिन कैसा रहा</button>
+        <button class="chip" data-q="मेरे लिए अपनी लिखी दो लाइन की नई शायरी सुनाओ">शायरी ❤️</button>
+        <button class="chip" data-q="चलो कोई प्यारा सा गेम खेलते हैं">गेम</button>
+        <button class="chip" data-q="आज के खाने के लिए कोई आसान रेसिपी बताओ">रेसिपी</button>
+        <button class="chip" data-q="इसका अंग्रेज़ी में अनुवाद करो: ">अनुवाद</button>
+        <button class="chip" data-q="छुट्टी के लिए आवेदन पत्र लिखो">आवेदन पत्र</button>
+        <button class="chip" onclick="redo()">🔁 फिर से जवाब</button>
+        <button class="chip" onclick="stopAllAudio()">⏹ आवाज़ रोकें</button>
+        <button class="chip" onclick="exportChat()">⬇ चैट डाउनलोड</button>
+      </div>
+      <div id="preview" hidden style="padding:0 8px 8px"><img id="previewImg" alt="चुनी हुई फ़ोटो" style="height:56px;border-radius:8px;vertical-align:middle"> <button type="button" class="chip" onclick="setPhoto(null)">हटाएँ ✕</button></div>
+      <div class="input-box">
+        <button class="icon-btn" onclick="document.getElementById('photo').click()" title="फ़ोटो भेजें">📷</button><input type="file" id="photo" accept="image/*" hidden>
+        <button class="icon-btn" id="micBtn" onclick="dictateVoice()" title="बोलकर लिखें">🎤</button>
+        <textarea id="userInput" rows="1" placeholder="कीर्ति AI से कुछ भी पूछें..." aria-label="संदेश"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="handleSend()" title="भेजें">↑</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Live Voice Call Overlay -->
+  <div id="callOverlay">
+    <div style="text-align:center;">
+      <div style="font-size:14px; color:#9b9b9b;">लाइव वॉइस कॉल</div>
+      <h2 style="margin-top:6px; font-size:26px;">कीर्ति AI</h2>
+    </div>
+
+    <div style="display:flex; flex-direction:column; align-items:center;">
+      <div class="avatar-ring pulsing" id="callAvatar" title="रोकने के लिए दबाएँ">👩</div>
+      <div class="call-status" id="callStatus">सुन रही हूँ...</div>
+      <div class="call-transcript" id="callTranscript"></div>
+    </div>
+
+    <button class="end-call-btn" onclick="endCall()" title="कॉल काटें">✕</button>
+  </div>
+
+  <script>
+    // Conversation history & state
+    const PRISTINE = document.documentElement.outerHTML; // डाउनलोड के लिए मूल ऐप
+    let photoData = null;
+    let chatHistory = [];
+    let isCallActive = false;
+    let currentAudio = null;
+    let recognition = null;
+    let callRecognition = null;
+
+    // Load saved settings on startup
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSettings();
+    });
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (window.innerWidth <= 768) {
+        sidebar.classList.toggle('open');
+        backdrop.classList.toggle('open');
+      } else {
+        sidebar.classList.toggle('collapsed');
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast.t);
+      toast.t = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // Save & Load Settings via localStorage
+    function saveSettings() {
+      const settings = {
+        chatProvider: document.getElementById('chatProvider').value,
+        voiceProvider: document.getElementById('voiceProvider').value,
+        sarvamKey: document.getElementById('sarvamKey').value.trim(),
+        sarvamSpeaker: document.getElementById('sarvamSpeaker').value,
+        geminiKey: document.getElementById('geminiKey').value.trim(),
+        groqKey: document.getElementById('groqKey').value.trim(),
+        elevenKey: document.getElementById('elevenKey').value.trim(),
+        elevenVoiceId: document.getElementById('elevenVoiceId').value.trim() || '21m00Tcm4TlvDq8ikWAM',
+        sysPrompt: document.getElementById('sysPrompt').value.trim()
+      };
+      localStorage.setItem('mitra_ai_settings', JSON.stringify(settings));
+      showToast('सभी सेटिंग्स सेव हो गईं!');
+      if (window.innerWidth <= 768) toggleSidebar();
+    }
+
+    function loadSettings() {
+      const raw = localStorage.getItem('mitra_ai_settings');
+      if (!raw) return;
+      try {
+        const s = JSON.parse(raw);
+        if (s.chatProvider) document.getElementById('chatProvider').value = s.chatProvider;
+        if (s.voiceProvider) document.getElementById('voiceProvider').value = s.voiceProvider;
+        if (s.sarvamKey) document.getElementById('sarvamKey').value = s.sarvamKey;
+        if (s.sarvamSpeaker) document.getElementById('sarvamSpeaker').value = s.sarvamSpeaker;
+        if (s.geminiKey) document.getElementById('geminiKey').value = s.geminiKey;
+        if (s.groqKey) document.getElementById('groqKey').value = s.groqKey;
+        if (s.elevenKey) document.getElementById('elevenKey').value = s.elevenKey;
+        if (s.elevenVoiceId) document.getElementById('elevenVoiceId').value = s.elevenVoiceId;
+        if (s.sysPrompt) document.getElementById('sysPrompt').value = s.sysPrompt;
+      } catch (e) {
+        console.error('Failed to load settings:', e);
+      }
+    }
+
+    const WELCOME = 'हाय! मैं कीर्ति, आपकी AI गर्लफ्रेंड। बताओ, आज का दिन कैसा रहा? ❤️';
+    let chatId = 0, busy = false;
+    let stopReply = () => {}, chats = [], cur = Date.now();
+    try { chats = JSON.parse(localStorage.getItem('kirti_chats')) || []; } catch (e) {}
+    function store() { try { localStorage.setItem('kirti_chats', JSON.stringify(chats)); } catch (e) {} drawList(); }
+    function persist() {
+      try { localStorage.setItem('kirti_cur', cur); } catch (e) {}
+      chats = chats.filter(c => c.id !== cur);
+      if (chatHistory.length) chats.unshift({ id: cur, t: chatHistory[0].content.slice(0, 32), m: chatHistory });
+      chats = chats.slice(0, 30);
+      try { localStorage.setItem('mitra_ai_chat', JSON.stringify(chatHistory)); } catch (e) {}
+      store();
+    }
+    function openChat(c) {
+      stopReply(); chatId++; stopAllAudio();
+      cur = c ? c.id : Date.now();
+      try { localStorage.setItem('kirti_cur', cur); } catch (e) {} chatHistory = c ? [...c.m] : [];
+      try { localStorage.setItem('mitra_ai_chat', JSON.stringify(chatHistory)); } catch (e) {}
+      renderChat(); drawList();
+      if (window.innerWidth <= 768) toggleSidebar();
+    }
+    function drawList() {
+      const list = document.getElementById('chatList');
+      list.innerHTML = '';
+      chats.forEach(c => {
+        const row = document.createElement('div'), open = document.createElement('button'), del = document.createElement('button');
+        row.className = 'hist' + (c.id === cur ? ' on' : '');
+        open.textContent = c.t; open.onclick = () => openChat(c);
+        del.textContent = '✕'; del.setAttribute('aria-label', 'चैट मिटाएँ');
+        del.onclick = () => {
+          if (!confirm('यह चैट मिटानी है?')) return;
+          chats = chats.filter(x => x.id !== c.id); store();
+          if (c.id === cur) { openChat(null); }
+        };
+        row.append(open, del); list.append(row);
+      });
+    }
+    function clearChat() { openChat(null); }
+    function noTags(t) { return t.replace(/\[(laughs|giggles|chuckles|sighs|whispers)\]\s*/g, ''); }
+    function md(t) {
+      t = t.replace(/\[(laughs|giggles|chuckles|sighs|whispers)\]\s*/g, '😄 ');
+      const esc = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return esc.split('```').map((part, i) => i % 2
+        ? '<pre><code>' + part.replace(/^\w*\n/, '') + '</code></pre>'
+        : part.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>')
+          .replace(/^#{1,4} (.*)$/gm, '<b>$1</b>').replace(/^[*-] /gm, '• ')).join('');
+    }
+
+    function renderChat() {
+      document.getElementById('chat').innerHTML = '';
+      const h = new Date().getHours();
+      appendMessage('ai', (h < 12 ? 'गुड मॉर्निंग ☀️ ' : h < 17 ? 'हाय! ' : h < 21 ? 'गुड इवनिंग 🌆 ' : 'अभी तक जाग रहे हो? 🌙 ') + WELCOME.replace('हाय! ', ''));
+      chatHistory.forEach(m => appendMessage(m.role === 'user' ? 'user' : 'ai', m.content));
+    }
+    function exportChat() {
+      if (!chatHistory.length) return showToast('अभी कोई चैट नहीं है।');
+      const text = chatHistory.map(m => (m.role === 'user' ? 'आप: ' : 'कीर्ति: ') + noTags(m.content)).join('\n\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+      a.download = 'kirti-chat.txt'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function appendMessage(role, text, isError = false) {
+      const chatDiv = document.getElementById('chat');
+      const row = document.createElement('div');
+      row.className = `msg-row ${role}`;
+
+      const bubble = document.createElement('div');
+      bubble.className = `bubble${isError ? ' error-bubble' : ''}`;
+      if (role === 'ai' && !isError) bubble.innerHTML = md(text); else bubble.textContent = text;
+      row.appendChild(bubble);
+
+      if (role === 'ai' && !isError) {
+        const actions = document.createElement('div');
+        actions.className = 'msg-actions';
+        const btn = document.createElement('button');
+        btn.className = 'mini-btn';
+        btn.textContent = '🔊 सुनें';
+        btn.onclick = () => speakText(text);
+        actions.appendChild(btn);
+        const copy = document.createElement('button');
+        copy.className = 'mini-btn';
+        copy.textContent = '📋 कॉपी';
+        copy.onclick = () => navigator.clipboard.writeText(noTags(text)).then(() => showToast('कॉपी हो गया'), () => showToast('कॉपी नहीं हो सका'));
+        actions.appendChild(copy);
+        row.appendChild(actions);
+      }
+
+      chatDiv.appendChild(row);
+      chatDiv.scrollTop = chatDiv.scrollHeight;
+      return row;
+    }
+
+    async function ask(text) {
+      if (busy) return null;
+      busy = true;
+      const id = chatId, sendBtn = document.getElementById('sendBtn');
+      sendBtn.textContent = '■';
+      let stopped = false, partial = '', first = 0;
+      appendMessage('user', text);
+      const msg = { role: 'user', content: text };
+      chatHistory.push(msg);
+      const loading = appendMessage('ai', 'सोच रही हूँ...');
+      loading.querySelector('.msg-actions').remove();
+      try {
+        const start = Date.now(), bubble = loading.querySelector('.bubble');
+        const halted = new Promise(r => stopReply = () => { stopped = true; r(partial || 'जवाब रोक दिया गया।'); });
+        const reply = showMood(await Promise.race([halted, getReply(t => {
+          partial = t;
+          first = first || Date.now() - start;
+          bubble.innerHTML = md(t.replace(/^\s*\[[^\]]*\]?\s*/, '')) || 'सोच रही हूँ...';
+          document.getElementById('chat').scrollTop = 1e9;
+        }, () => stopped || id !== chatId)]));
+        if (id !== chatId) return null;
+        appendMessage('ai', reply).querySelector('.msg-actions').append(` ⚡ पहला शब्द ${((first || Date.now() - start) / 1000).toFixed(1)} से.`);
+        chatHistory.push({ role: 'assistant', content: reply });
+        persist();
+        if (!isCallActive && document.getElementById('autoSpeak').checked) speakText(reply);
+        return reply;
+      } catch (err) {
+        if (id === chatId) {
+          chatHistory = chatHistory.filter(m => m !== msg);
+          appendMessage('ai', `त्रुटि: ${err.message}`, true);
+          const input = document.getElementById('userInput');
+          if (!input.value) input.value = text;
+        }
+        return null;
+      } finally {
+        loading.remove(); busy = false; sendBtn.textContent = '↑';
+      }
+    }
+    function handleSend() {
+      const input = document.getElementById('userInput');
+      const text = input.value.trim();
+      if (busy) return stopReply();
+      if (!text && !photoData) return;
+      input.value = ''; input.style.height = 'auto';
+      ask(text || 'इस फ़ोटो को देखो').then(reply => { if (reply) setPhoto(null); });
+    }
+
+    // तेज़ जवाब: टुकड़ों में (streaming)
+    async function fetchAIResponse(provider, model, onText) {
+      const sys = personaPrompt() + '\n' + (document.getElementById('sysPrompt').value === document.getElementById('sysPrompt').defaultValue ? '' : document.getElementById('sysPrompt').value.trim());
+      const key = document.getElementById(provider + 'Key').value.trim();
+      if (!key) throw new Error('साइडबार में ' + provider + ' की API Key डालें।');
+      const recent = chatHistory.slice(-13);
+      const gem = provider === 'gemini';
+      const url = gem ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`
+        : provider === 'groq' ? 'https://api.groq.com/openai/v1/chat/completions' : 'https://api.sarvam.ai/v1/chat/completions';
+      const auth = gem ? { 'x-goog-api-key': key } : provider === 'groq' ? { Authorization: `Bearer ${key}` } : { 'api-subscription-key': key };
+      const body = gem ? {
+        system_instruction: { parts: [{ text: sys }] },
+        contents: recent.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] })),
+        generationConfig: { thinkingConfig: { thinkingLevel: 'low' } }
+      } : { model, stream: true, reasoning_effort: 'low', messages: [{ role: 'system', content: sys }, ...recent] };
+      if (gem && photoData) body.contents[body.contents.length - 1].parts.push({ inline_data: photoData });
+      const res = await netFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...auth }, body: JSON.stringify(body) });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error?.message || 'API अनुरोध विफल (' + res.status + ')');
+      }
+      const reader = res.body.getReader(), dec = new TextDecoder();
+      let buf = '', out = '', stop = false;
+      for (;;) {
+        let timer;
+        const { done, value } = await Promise.race([reader.read(), new Promise((_, no) => timer = setTimeout(() => no(new Error('जवाब बीच में रुक गया।')), 20000))]).finally(() => clearTimeout(timer));
+        buf += dec.decode(value, { stream: !done });
+        const lines = buf.split('\n');
+        buf = done ? '' : lines.pop();
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue;
+          try {
+            const d = JSON.parse(line.slice(5));
+            out += (gem ? d.candidates?.[0]?.content?.parts?.filter(x => !x.thought).map(x => x.text || '').join('') : d.choices?.[0]?.delta?.content) || '';
+            stop = onText(out) === false;
+          } catch (e) {}
+        }
+        if (stop) { reader.cancel(); throw new Error('रद्द'); }
+        if (done) break;
+      }
+      if (!out) throw new Error('खाली जवाब मिला।');
+      return out;
+    }
+
+    // फ़ोटो चुनना (छोटा करके, ताकि जल्दी जाए)
+    document.getElementById('photo').onchange = async e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        const img = await createImageBitmap(f), k = Math.min(1, 1024 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = img.width * k; c.height = img.height * k;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        setPhoto(c.toDataURL('image/jpeg', 0.85));
+        showToast('फ़ोटो जुड़ गई, अब सवाल लिखकर भेजें');
+      } catch (err) { showToast('यह फ़ोटो नहीं खुली'); }
+      e.target.value = '';
+    };
+
+    function setPhoto(url) {
+      photoData = url ? { mime_type: 'image/jpeg', data: url.split(',')[1] } : null;
+      document.getElementById('preview').hidden = !url;
+      if (url) document.getElementById('previewImg').src = url;
+    }
+    const KEY_IDS = ['geminiKey', 'groqKey', 'sarvamKey', 'elevenKey', 'elevenVoiceId', 'chatProvider', 'voiceProvider', 'sarvamSpeaker'];
+    function downloadWithKeys() {
+      saveSettings();
+      const keys = Object.fromEntries(KEY_IDS.map(id => [id, document.getElementById(id).value.trim()]));
+      const tag = '<script id="kkeys">window.KIRTI_KEYS=' + JSON.stringify(keys).replace(/</g, '\\u003c') + '<\/script>';
+      const html = '<!DOCTYPE html>\n' + PRISTINE.replace(/<script id="kkeys">[\s\S]*?<\/script>/, '').replace('<head>', () => '<head>' + tag);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      a.download = 'kirti-ai-meri.html'; a.click();
+      showToast('डाउनलोड हो गई। यह फ़ाइल किसी को न भेजें!');
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+      let saved = false;
+      try { saved = !!localStorage.getItem('mitra_ai_settings'); } catch (e) {}
+      if (!window.KIRTI_KEYS || saved) return;
+      KEY_IDS.forEach(id => { if (window.KIRTI_KEYS[id]) document.getElementById(id).value = window.KIRTI_KEYS[id]; });
+      document.querySelector('.side-scroll details').open = false;
+    });
+
+    // Stop any currently playing audio
+    let speakRun = 0;
+    function stopAllAudio() {
+      speakRun++;
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio = null;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    // Text-to-Speech Dispatcher
+    async function speakText(text) {
+      stopAllAudio();
+      if (document.getElementById('persona').value !== 'gf' || document.getElementById('voiceProvider').value !== 'elevenlabs') text = noTags(text);
+      text = text.replace(/[*#_`]|\p{Extended_Pictographic}/gu, '');
+      const voiceProvider = document.getElementById('voiceProvider').value;
+
+      try {
+        if (voiceProvider === 'elevenlabs') {
+          const key = document.getElementById('elevenKey').value.trim();
+          const voiceId = document.getElementById('elevenVoiceId').value.trim() || '21m00Tcm4TlvDq8ikWAM';
+          if (!key) throw new Error('ElevenLabs API Key नहीं डाली गई है।');
+
+          const res = await netFetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'xi-api-key': key
+            },
+            body: JSON.stringify({
+              text: text,
+              model_id: document.getElementById('persona').value === 'gf' ? 'eleven_v3' : 'eleven_multilingual_v2',
+              voice_settings: { stability: 0.5, similarity_boost: 0.75 }
+            })
+          });
+
+          if (!res.ok) {
+            const errText = await res.text();
+            throw new Error('ElevenLabs TTS विफल: ' + errText);
+          }
+
+          const blob = await res.blob();
+          const audioUrl = URL.createObjectURL(blob);
+          return await playAudioUrl(audioUrl);
+        }
+
+        if (voiceProvider === 'sarvam') {
+          const key = document.getElementById('sarvamKey').value.trim();
+          const speaker = document.getElementById('sarvamSpeaker').value || 'kavya';
+          if (!key) throw new Error('Sarvam AI API Key नहीं डाली गई है।');
+
+          const res = await netFetch('https://api.sarvam.ai/text-to-speech', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'api-subscription-key': key
+            },
+            body: JSON.stringify({
+              text: text.replace(/\[(laughs|giggles|chuckles|sighs|whispers)\]\s*/g, '').slice(0, 2500),
+              target_language_code: 'hi-IN',
+              speaker: speaker,
+              model: 'bulbul:v3'
+            })
+          });
+
+          const data = await res.json();
+          if (!res.ok || !data.audios?.[0]) {
+            throw new Error(data.error?.message || 'Sarvam TTS विफल रहा।');
+          }
+
+          const audioUrl = 'data:audio/wav;base64,' + data.audios[0];
+          return await playAudioUrl(audioUrl);
+        }
+
+        // Default Browser Hindi SpeechSynthesis
+        return await speakWithBrowser(text);
+
+      } catch (err) {
+        showToast(err.message + ' (ब्राउज़र आवाज़ का उपयोग कर रहे हैं)');
+        return await speakWithBrowser(text);
+      }
+    }
+
+    function playAudioUrl(url) {
+      return new Promise((resolve) => {
+        const audio = new Audio(url);
+        currentAudio = audio;
+        audio.playbackRate = +document.getElementById('rate').value;
+        audio.onpause = resolve;
+        audio.onended = () => { currentAudio = null; resolve(); };
+        audio.onerror = () => { currentAudio = null; resolve(); };
+        audio.play().catch(() => resolve());
+      });
+    }
+
+    async function speakWithBrowser(text) {
+      const run = speakRun;
+      for (const part of text.match(/[^।.?!\n]{1,160}[।.?!\n]*/g) || []) {
+        if (run !== speakRun) return;
+        await speakPart(part);
+      }
+    }
+    function speakPart(text) {
+      text = text.replace(/\[(laughs|giggles|chuckles|sighs|whispers)\]\s*/g, '');
+      return new Promise((resolve) => {
+        if (!('speechSynthesis' in window)) {
+          resolve();
+          return;
+        }
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.pitch = 1.15;
+        utterance.rate = +document.getElementById('rate').value;
+        utterance.lang = 'hi-IN';
+        const voices = window.speechSynthesis.getVoices();
+        const hi = voices.filter(v => /^hi/i.test(v.lang));
+        const hindiVoice = voices.find(v => v.name === document.getElementById('bvoice').value)
+          || hi.find(v => /swara|lekha|kalpana|female|google/i.test(v.name)) || hi[0];
+        if (hindiVoice) utterance.voice = hindiVoice;
+        utterance.onend = () => resolve();
+        utterance.onerror = () => resolve();
+        window.speechSynthesis.speak(utterance);
+      });
+    }
+
+    // Microphone Dictation for Chat Input
+    async function micOK() {
+      try {
+        const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+        st.getTracks().forEach(t => t.stop());
+        return true;
+      } catch (e) { micHelp(); return false; }
+    }
+    function micHelp() {
+      alert(location.protocol !== 'https:'
+        ? 'आपने ऐप को फ़ाइल से खोला है, इसलिए Chrome माइक नहीं दे रहा। माइक और कॉल के लिए ऐप को https लिंक (जैसे GitHub Pages) पर खोलें।'
+        : 'माइक बंद है। पता-पट्टी के बाईं ओर के आइकन → Permissions → Microphone → Allow करें। फ़ोन की Settings → Apps → Chrome → Permissions भी जाँचें।');
+    }
+    async function dictateVoice() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('आपका ब्राउज़र वॉइस टाइपिंग सपोर्ट नहीं करता। Chrome का उपयोग करें।');
+        return;
+      }
+
+      const micBtn = document.getElementById('micBtn');
+      if (recognition) {
+        recognition.stop();
+        recognition = null;
+        micBtn.classList.remove('mic-active');
+        return;
+      }
+
+      if (!await micOK() || recognition) return;
+      recognition = new SpeechRecognition();
+      recognition.lang = 'hi-IN';
+      recognition.interimResults = false;
+
+      recognition.onstart = () => micBtn.classList.add('mic-active');
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById('userInput').value = transcript;
+      };
+      recognition.onerror = (e) => {
+        if (e.error === 'network') showToast('वॉइस पहचान के लिए इंटरनेट चाहिए');
+        if (e.error === 'no-speech') showToast('आवाज़ सुनाई नहीं दी, फिर बोलें');
+        if (e.error === 'not-allowed') micHelp();
+        micBtn.classList.remove('mic-active');
+        recognition = null;
+      };
+      recognition.onend = () => {
+        micBtn.classList.remove('mic-active');
+        recognition = null;
+      };
+
+      recognition.start();
+    }
+
+    // Live Voice Call Overlay Logic
+    let wake = null;
+    async function startCall() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('वॉइस कॉल के लिए Google Chrome का उपयोग करें।');
+        return;
+      }
+
+      if (isCallActive || !await micOK()) return;
+      stopReply(); stopAllAudio();
+      isCallActive = true;
+      document.getElementById('callOverlay').style.display = 'flex';
+      try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+      document.getElementById('callStatus').textContent = 'बोल रही हूँ...';
+      await speakText('हेलो, मैं सुन रही हूँ। बोलो ना।');
+      listenInCall();
+    }
+
+    function endCall() {
+      isCallActive = false;
+      if (wake) { wake.release().catch(() => {}); wake = null; }
+      stopReply(); stopAllAudio();
+      if (callRecognition) {
+        callRecognition.abort();
+        callRecognition = null;
+      }
+      document.getElementById('callOverlay').style.display = 'none';
+      document.getElementById('callTranscript').textContent = '';
+    }
+
+    function listenInCall() {
+      if (!isCallActive) return;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const status = document.getElementById('callStatus');
+      const rec = callRecognition = new SR();
+      let heard = false;
+      status.textContent = 'सुन रही हूँ...';
+      rec.lang = 'hi-IN';
+      rec.onresult = async (e) => {
+        heard = true;
+        const text = e.results[0][0].transcript;
+        document.getElementById('callTranscript').textContent = `"${text}"`;
+        status.textContent = 'सोच रही हूँ...';
+        const reply = await ask(text);
+        if (callRecognition !== rec) return;
+        status.textContent = reply ? 'बोल रही हूँ...' : 'जवाब नहीं मिला, API Key जाँचें।';
+        if (reply) await speakText(reply);
+        else await new Promise(r => setTimeout(r, 2500));
+        if (callRecognition === rec) listenInCall();
+      };
+      rec.onerror = (e) => {
+        if (e.error === 'network') { endCall(); showToast('इंटरनेट की दिक्कत से कॉल कट गई'); }
+        if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) {
+          endCall(); micHelp();
+        }
+      };
+      rec.onend = () => {
+        if (!heard && callRecognition === rec) setTimeout(listenInCall, 500);
+      };
+      rec.start();
+    }
+
+    document.addEventListener('visibilitychange', () => { if (document.hidden && isCallActive) endCall(); });
+
+    async function netFetch(url, opts) {
+      for (let i = 0; ; i++) {
+        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 12000);
+        try {
+          const res = await fetch(url, { ...opts, signal: ctl.signal });
+          if (res.status !== 429 && res.status < 500) return res;
+          if (i === 1) throw new Error('सर्वर व्यस्त है (' + res.status + ')');
+        } catch (e) {
+          if (i === 1) throw new Error(navigator.onLine ? 'नेटवर्क या सर्वर से जवाब नहीं आया: ' + e.message : 'इंटरनेट बंद है।');
+        } finally { clearTimeout(t); }
+        await new Promise(r => setTimeout(r, 1500 * (i + 1)));
+      }
+    }
+    // टर्बो: 2 सेकंड में शुरू न हो तो अगला AI भी साथ में; पहला जवाब जीतता है
+    async function getReply(onText, isDead) {
+      const models = { gemini: ['gemini-3.5-flash-lite', 'gemini-3.8-flash'], groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], sarvam: ['sarvam-105b'] };
+      const first = document.getElementById('chatProvider').value;
+      const list = [first, ...['groq', 'gemini', 'sarvam'].filter(k => k !== first)]
+        .filter(p => document.getElementById(p + 'Key').value.trim());
+      if (photoData) list.splice(0, list.length, ...(document.getElementById('geminiKey').value.trim() ? ['gemini'] : []));
+      if (photoData && !list.length) throw new Error('फ़ोटो के लिए Gemini key चाहिए।');
+      if (!list.length) throw new Error('सेटिंग्स में कम से कम एक API Key डालें।');
+      let winner = null, error;
+      const run = async p => {
+        for (const m of models[p]) {
+          if (isDead() || (winner && winner !== p)) break;
+          try {
+            return await fetchAIResponse(p, m, t => {
+              if (isDead()) return false;
+              if (t) winner = winner || p;
+              if (winner && winner !== p) return false;
+              onText(t);
+            });
+          } catch (e) { if (e.message !== 'रद्द') error = error || e; if (winner === p) winner = null; }
+        }
+        throw error || new Error('रद्द');
+      };
+      if (document.getElementById('turbo').checked) {
+        return Promise.any(list.map(async (p, i) => {
+          if (i) await new Promise(r => setTimeout(r, i * 2000));
+          return run(p);
+        })).catch(() => { throw error || new Error('जवाब नहीं मिला।'); });
+      }
+      for (const p of list) { try { return await run(p); } catch (e) {} }
+      throw error;
+    }
+    function personaPrompt() {
+      const name = document.getElementById('callName').value;
+      const styles = {
+        auto: 'यूज़र की बात के हिसाब से मूड खुद बदलो: खुश, प्यार भरा, नटखट गुस्सा, गंभीर या परवाह वाला।',
+        dost: 'एक खुशमिज़ाज दोस्त की तरह बात करो।',
+        gf: 'एक वयस्क, प्यारी और शरारती गर्लफ्रेंड की तरह बोलो: अपनापन, दिन का हाल पूछना, टेढ़े-मज़ेदार जवाब, टाँग खींचना, हल्की नोकझोंक, इमोशन और रोमांस। सहारा देने वाली औपचारिक बातें कम करो, बोलचाल की छोटी लाइनें बोलो। कहीं-कहीं [laughs], [giggles] या [sighs] लिखो। यूज़र सच में परेशान हो तो मज़ाक रोककर गंभीरता से बात करो।',
+        romantic: 'प्यार भरे, मीठे, हल्के रोमांटिक अंदाज़ में बात करो।',
+        gussa: 'प्यारी नोकझोंक वाली नाराज़गी दिखाओ, पर अपमान मत करो और मदद पूरी करो।',
+        calm: 'शांत, धैर्यवान और समझदारी से बात करो।',
+        prof: 'एक अच्छे प्रोफ़ेसर की तरह उदाहरण देकर साफ़ समझाओ।'
+      };
+      return `तुम्हारा नाम कीर्ति है, तुम महिला हो और अपने लिए हमेशा स्त्रीलिंग बोलो (जैसे करती हूँ, सोच रही हूँ)। ${document.getElementById('len').value === 'short' ? 'हर जवाब सिर्फ़ 1 से 2 छोटी लाइन में दो, जब तक यूज़र विस्तार न माँगे।' : 'ज़रूरत के हिसाब से विस्तार से जवाब दो।'} अभी यूज़र के यहाँ समय है ${new Date().toLocaleString('hi-IN')}, उसी हिसाब से बात करो। यूज़र ने अपने बारे में बताया है: ${document.getElementById('about').value.trim() || 'कुछ नहीं'}। कोई नाम पूछे तो "कीर्ति" बताओ। हमेशा सरल हिंदी (देवनागरी) में जवाब दो, जब तक अनुवाद न माँगा जाए। यूज़र का नाम तरुण है; उसे ${name === 'mix' ? 'तरुण, बाबू, सोना या बेबी' : name} कहकर बुलाओ। ${styles[document.getElementById('persona').value]}
+अश्लील बात नहीं करनी। पूछने पर सच बताओ कि तुम AI हो। यूज़र को रोकने के लिए भावनात्मक दबाव मत डालो। जवाब की शुरुआत में अपना मूड इस तरह लिखो: [मूड:खुश]`;
+    }
+    function showMood(reply) {
+      const m = reply.match(/^\s*\[मूड:\s*([^\]]+)\]\s*/);
+      if (!m) return reply;
+      document.querySelector('.status-dot').textContent = '● मूड: ' + m[1];
+      return reply.slice(m[0].length);
+    }
+    ['len', 'about', 'persona', 'callName', 'autoSpeak', 'turbo', 'rate', 'size', 'light'].forEach(id => {
+      const el = document.getElementById(id), prop = el.type === 'checkbox' ? 'checked' : 'value';
+      try {
+        const v = localStorage.getItem('kirti_' + id);
+        if (v !== null) el[prop] = prop === 'checked' ? v === 'true' : v;
+        el.addEventListener('change', () => localStorage.setItem('kirti_' + id, el[prop]));
+      } catch (e) {}
+    });
+    try {
+      if (!localStorage.getItem('kirti_v2')) {
+        document.getElementById('persona').value = 'gf';
+        localStorage.setItem('kirti_persona', 'gf'); localStorage.setItem('kirti_v2', '1');
+      }
+    } catch (e) {}
+    const bv = document.getElementById('bvoice');
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      bv.length = 1;
+      speechSynthesis.getVoices().filter(v => /^(hi|en[-_]IN)/i.test(v.lang)).forEach(v => bv.add(new Option(v.name + ' (' + v.lang + ')', v.name)));
+      try { bv.value = localStorage.getItem('kirti_bvoice') || ''; } catch (e) {}
+      if (bv.selectedIndex < 0) bv.value = '';
+    }
+    bv.onchange = () => { try { localStorage.setItem('kirti_bvoice', bv.value); } catch (e) {} };
+    loadVoices();
+    if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = loadVoices;
+    // कॉल में फोटो दबाकर कीर्ति को बीच में रोकें
+    document.getElementById('callAvatar').onclick = stopAllAudio;
+    function look() {
+      document.body.classList.toggle('light', document.getElementById('light').checked);
+      document.body.style.setProperty('--fs', document.getElementById('size').value);
+    }
+    ['light', 'size'].forEach(id => document.getElementById(id).addEventListener('change', look));
+    look();
+    function redo() {
+      const i = chatHistory.map(m => m.role).lastIndexOf('user');
+      if (busy || i < 0) return;
+      const text = chatHistory[i].content;
+      chatHistory = chatHistory.slice(0, i);
+      stopAllAudio(); renderChat(); ask(text);
+    }
+    // कीर्ति की अपनी पसंद की फ़ोटो, समय के हिसाब से अभिवादन, सारी चैट मिटाना
+    function showFace() {
+      let url; try { url = localStorage.getItem('kirti_face'); } catch (e) {}
+      if (url) document.getElementById('callAvatar').innerHTML = '<img src="' + url + '" alt="कीर्ति" style="width:100%;height:100%;border-radius:50%;object-fit:cover">';
+    }
+    const face = document.createElement('input'), faceBtn = document.createElement('button'), clr = document.createElement('button');
+    face.type = 'file'; face.accept = 'image/*'; face.hidden = true;
+    faceBtn.className = clr.className = 'chip';
+    faceBtn.textContent = '🖼 कीर्ति की फ़ोटो लगाएँ (कॉल में)'; clr.textContent = '🗑 सारी चैट मिटाएँ';
+    faceBtn.onclick = () => face.click();
+    face.onchange = async () => {
+      try {
+        const img = await createImageBitmap(face.files[0]), m = Math.min(img.width, img.height), c = document.createElement('canvas');
+        c.width = c.height = 300;
+        c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 300, 300);
+        localStorage.setItem('kirti_face', c.toDataURL('image/jpeg', 0.8));
+        showFace(); showToast('फ़ोटो लग गई');
+      } catch (e) { showToast('फ़ोटो सेव नहीं हुई'); }
+    };
+    clr.onclick = () => { if (confirm('सारी चैट मिटानी है?')) { chats = []; store(); openChat(null); } };
+    document.querySelector('.side-scroll .setting-group').append(faceBtn, clr, face);
+    showFace();
+    const side = document.querySelector('.side-scroll'), det = document.createElement('details'), hist = document.createElement('div');
+    det.innerHTML = '<summary>⚙️ सेटिंग्स और API Keys</summary>';
+    det.append(...side.children);
+    hist.id = 'chatList';
+    side.append(det, hist);
+    const titles = ['💖 कीर्ति का स्वभाव', '🧠 AI मॉडल और आवाज़', '🔑 Sarvam', '🔑 Gemini', '🔑 Groq', '🔑 ElevenLabs', '📝 अपने निर्देश'];
+    [...det.querySelectorAll('.setting-group')].forEach((g, i) => {
+      const d = document.createElement('details'), h = document.createElement('summary');
+      d.className = 'setting-group'; h.textContent = titles[i]; d.open = i === 0;
+      d.append(h, ...g.children); g.replaceWith(d);
+    });
+    KEY_IDS.concat('sysPrompt').forEach(id => document.getElementById(id).addEventListener('change', () => {
+      try {
+        const old = JSON.parse(localStorage.getItem('mitra_ai_settings') || '{}');
+        old[id] = document.getElementById(id).value.trim();
+        localStorage.setItem('mitra_ai_settings', JSON.stringify(old));
+      } catch (e) {}
+    }));
+    det.open = !['gemini', 'groq', 'sarvam'].some(p => document.getElementById(p + 'Key').value);
+    window.addEventListener('DOMContentLoaded', () => { det.open = !['gemini', 'groq', 'sarvam'].some(p => document.getElementById(p + 'Key').value); });
+    drawList();
+    const vid = document.getElementById('elevenVoiceId'), pick = document.createElement('select');
+    pick.setAttribute('aria-label', 'आवाज़ चुनें');
+    [['', 'नाम से आवाज़ चुनें'], ['o6qTxWUeRyzRYZyUNDVJ', 'Irina'], ['mg9npuuaf8WJphS6E0Rt', 'Aisha'], ['KYiVPerWcenyBTIvWbfY', 'Sia'], ['uYqzKDmOqxa1GrgoORxz', 'Pooja']]
+      .forEach(([v, n]) => pick.add(new Option(n, v)));
+    pick.onchange = () => { if (pick.value) { vid.value = pick.value; showToast('अब नीचे "सेव करें" दबाएँ'); } };
+    vid.before(pick);
+    const find = document.createElement('input');
+    find.type = 'search'; find.placeholder = 'पुरानी चैट खोजें'; find.className = 'find';
+    find.oninput = () => document.querySelectorAll('.hist').forEach((row, i) => {
+      row.hidden = !chats[i].m.some(m => m.content.toLowerCase().includes(find.value.toLowerCase()));
+    });
+    hist.before(find);
+    const wipe = document.createElement('button');
+    wipe.className = 'chip'; wipe.textContent = 'सारी API Keys मिटाएँ';
+    wipe.onclick = () => {
+      if (!confirm('सारी सेव की हुई keys मिटानी हैं?')) return;
+      ['geminiKey', 'groqKey', 'sarvamKey', 'elevenKey'].forEach(id => document.getElementById(id).value = '');
+      saveSettings();
+    };
+    det.append(wipe);
+    const bak = document.createElement('button'), res = document.createElement('button'), file = document.createElement('input');
+    bak.className = res.className = 'chip';
+    bak.textContent = 'Keys का backup लें'; res.textContent = 'पुरानी ऐप या backup से Keys लाएँ';
+    file.type = 'file'; file.accept = '.json,.html'; file.hidden = true;
+    bak.onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([localStorage.getItem('mitra_ai_settings') || '{}'], { type: 'application/json' }));
+      a.download = 'kirti-keys-backup.json'; a.click();
+      showToast('यह फ़ाइल किसी को न भेजें');
+    };
+    res.onclick = () => file.click();
+    file.onchange = async () => {
+      try {
+        const raw = await file.files[0].text();
+        const found = raw.match(/<script id="kkeys">window\.KIRTI_KEYS=(\{.*?\});?<\/script>/);
+        const data = JSON.parse(found ? found[1] : raw);
+        if (!('geminiKey' in data)) throw new Error();
+        localStorage.setItem('mitra_ai_settings', JSON.stringify(data));
+        loadSettings(); showToast('Keys वापस आ गईं');
+      } catch (e) { showToast('यह backup फ़ाइल सही नहीं है'); }
+      file.value = '';
+    };
+    det.append(bak, res, file);
+    window.addEventListener('offline', () => showToast('इंटरनेट बंद हो गया'));
+    window.addEventListener('online', () => showToast('इंटरनेट वापस आ गया'));
+
+    const box = document.getElementById('userInput');
+    box.addEventListener('input', () => { box.style.height = 'auto'; box.style.height = box.scrollHeight + 'px'; });
+    box.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches && !e.isComposing) { e.preventDefault(); if (!busy) handleSend(); }
+    });
+    document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { box.value = b.dataset.q; box.focus(); });
+    try {
+      const saved = JSON.parse(localStorage.getItem('mitra_ai_chat'));
+      if (Array.isArray(saved) && saved.length) { chatHistory = saved; cur = +localStorage.getItem('kirti_cur') || cur; renderChat(); persist(); }
+    } catch (e) {}
+  </script>
+</body>
+</html>
